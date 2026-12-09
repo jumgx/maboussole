@@ -1,0 +1,49 @@
+name: Mettre le site en ligne sur OVH
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ovh
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer les fichiers
+        uses: actions/checkout@v4
+
+      - name: Installer les outils d'envoi
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp sshpass
+
+      - name: Diagnostic de connexion
+        env:
+          SSHPASS: ${{ secrets.OVH_SFTP_PASSWORD }}
+          OVH_HOST: ${{ secrets.OVH_SFTP_HOST }}
+          OVH_USER: ${{ secrets.OVH_SFTP_USER }}
+        run: |
+          echo "pwd" | sshpass -e sftp -v -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15 -P 22 "$OVH_USER@$OVH_HOST" 2>&1 | tail -40 || true
+
+      - name: Envoyer le site vers OVH (SFTP)
+        env:
+          SSHPASS: ${{ secrets.OVH_SFTP_PASSWORD }}
+          OVH_HOST: ${{ secrets.OVH_SFTP_HOST }}
+          OVH_USER: ${{ secrets.OVH_SFTP_USER }}
+          OVH_DIR: ${{ secrets.OVH_SFTP_DIR }}
+        run: |
+          set -euo pipefail
+          cat > deploy.lftp <<EOF
+          set sftp:connect-program "sshpass -e ssh -a -x -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/dev/null"
+          set net:max-retries 2
+          set net:timeout 20
+          set cmd:fail-exit yes
+          open -p ${OVH_PORT:-22} -u ${OVH_USER},x sftp://${OVH_HOST}
+          mirror -R --verbose --exclude-glob .git* --exclude-glob .github/ --exclude-glob deploy.lftp --exclude-glob LISEZMOI.txt --exclude-glob README.md ./ ${OVH_DIR}
+          bye
+          EOF
+          lftp -f deploy.lftp
