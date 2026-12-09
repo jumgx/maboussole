@@ -1,0 +1,15 @@
+maboussole.me : dossier du site (site statique, sans base de données)
+
+À FAIRE AVANT LA MISE EN LIGNE
+1. Ouvre mentions-legales.html et remplace chaque passage surligné.
+2. Teste index.html en l'ouvrant dans un navigateur (double-clic).
+3. Envoie tout le contenu de ce dossier (pas le dossier lui-même) dans le "Dossier racine" du site, dans l'espace FTP de l'hébergement OVHcloud.
+   Si un fichier index.html par défaut d'OVHcloud est présent, remplace-le.
+
+OPTIONNEL : redirection vers HTTPS (à ajouter dans un fichier .htaccess, SEULEMENT après avoir vérifié que https://maboussole.me fonctionne) :
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+Pour la page 404 personnalisée, ajoute dans .htaccess :
+ErrorDocument 404 /404.html
